@@ -3,7 +3,7 @@ services:
     build: .
     container_name: the-colony
     ports:
-      - "8080:8080"
+      - "8090:8080"
     volumes:
       - colony-data:/app/data   # SQLite database lives here
     environment:
