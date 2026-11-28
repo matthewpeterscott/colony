@@ -1,0 +1,26 @@
+{
+  "name": "the-colony",
+  "version": "0.1.0",
+  "description": "A living ant colony for a hallway iPad, grown from real-world events.",
+  "type": "module",
+  "private": true,
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@fastify/static": "^11.0.0",
+    "@fastify/websocket": "^11.0.0",
+    "@fontsource-variable/fraunces": "^5.0.0",
+    "@fontsource-variable/oswald": "^5.0.0",
+    "@fontsource-variable/space-grotesk": "^5.0.0",
+    "@fontsource/bebas-neue": "^5.0.0",
+    "@fontsource/ibm-plex-mono": "^5.0.0",
+    "better-sqlite3": "^11.0.0",
+    "fastify": "^5.0.0"
+  }
+}

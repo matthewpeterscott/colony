@@ -1,0 +1,16 @@
+services:
+  colony:
+    build: .
+    container_name: the-colony
+    ports:
+      - "8080:8080"
+    volumes:
+      - colony-data:/app/data   # SQLite database lives here
+    environment:
+      ADMIN_USER: admin
+      ADMIN_PASSWORD: change-me   # required for /admin, change it
+      TZ: Europe/London
+    restart: unless-stopped
+
+volumes:
+  colony-data:

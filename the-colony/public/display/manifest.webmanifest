@@ -1,0 +1,9 @@
+{
+  "name": "The Colony",
+  "short_name": "Colony",
+  "start_url": "/display/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0a0c11",
+  "theme_color": "#0a0c11"
+}

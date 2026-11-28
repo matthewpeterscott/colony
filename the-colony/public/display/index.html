@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Colony">
+<meta name="theme-color" content="#0a0c11">
+<link rel="manifest" href="/display/manifest.webmanifest">
+<title>The Colony</title>
+<link rel="stylesheet" href="/fonts/oswald/index.css">
+<link rel="stylesheet" href="/fonts/fraunces/index.css">
+<link rel="stylesheet" href="/fonts/space-grotesk/index.css">
+<link rel="stylesheet" href="/fonts/bebas-neue/400.css">
+<link rel="stylesheet" href="/fonts/ibm-plex-mono/300.css">
+<link rel="stylesheet" href="/fonts/ibm-plex-mono/400.css">
+<link rel="stylesheet" href="/fonts/ibm-plex-mono/500.css">
+<link rel="stylesheet" href="/fonts/ibm-plex-mono/600.css">
+<link rel="stylesheet" href="/display/display.css">
+</head>
+<body>
+<div id="world"><canvas id="canvas"></canvas></div>
+<div id="stats" class="overlay">
+  <div class="stats-kicker" id="stats-name">THE COLONY</div>
+  <div class="stats-day" id="stats-day">Day 1</div>
+  <div class="stats-line" id="stats-line"></div>
+</div>
+<div id="ticker" class="overlay" hidden>
+  <span class="ticker-dot"></span>
+  <span class="ticker-label" id="ticker-label"></span>
+  <span class="ticker-text" id="ticker-text"></span>
+</div>
+<div id="night"></div>
+<div id="clock"></div>
+<div id="offline" hidden>Reconnecting…</div>
+<script type="module" src="/display/display.js"></script>
+</body>
+</html>

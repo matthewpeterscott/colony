@@ -1,0 +1,90 @@
+html, body {
+  margin: 0; height: 100%; overflow: hidden; background: #0a0c11;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  font-family: 'IBM Plex Mono', monospace;
+}
+#world { position: fixed; inset: 0; }
+#world.shake { animation: shake 0.9s ease-in-out 4; }
+@keyframes shake {
+  0%, 100% { transform: translate(0, 0); }
+  15% { transform: translate(-4px, 1px); } 30% { transform: translate(4px, -1px); }
+  45% { transform: translate(-3px, 1px); } 60% { transform: translate(2px, 0); } 75% { transform: translate(-1px, 0); }
+}
+canvas { display: block; width: 100%; height: 100%; }
+
+.overlay { position: fixed; z-index: 2; }
+#stats { text-align: right; display: flex; flex-direction: column; gap: 0.4em; font-size: calc(var(--k, 1) * 12px); }
+#stats.left { text-align: left; }
+.stats-kicker { font-size: 0.92em; letter-spacing: 0.22em; color: var(--labelDim); text-transform: uppercase; }
+.stats-day { font-family: 'Fraunces Variable', serif; font-weight: 300; font-size: 3.4em; line-height: 1; color: var(--text); }
+.stats-line { letter-spacing: 0.06em; color: var(--sub); }
+
+#ticker {
+  display: flex; align-items: center; gap: 1.2em; padding: 0.9em 1.5em; border-radius: 1.1em;
+  font-size: calc(var(--k, 1) * 12px); max-width: 68vw;
+  background: var(--panel); border: 1px solid var(--panelBorder);
+}
+#ticker[hidden] { display: none; }
+.ticker-dot { width: 0.7em; height: 0.7em; border-radius: 50%; background: var(--dot); flex-shrink: 0; animation: pulse 2.4s ease-in-out infinite; }
+.ticker-label { font-size: 0.92em; letter-spacing: 0.2em; color: var(--labelDim); white-space: nowrap; text-transform: uppercase; }
+.ticker-text { font-family: 'Fraunces Variable', serif; font-size: 1.45em; line-height: 1.35; color: var(--text); }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+#night { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 5; transition: opacity 4s ease; }
+#clock { position: fixed; z-index: 4; }
+#clock.above-night { z-index: 6; }
+#offline {
+  position: fixed; right: 12px; bottom: 10px; z-index: 9; font-size: 11px; letter-spacing: 0.1em;
+  color: #c9a27a; opacity: 0.7;
+}
+#offline[hidden] { display: none; }
+
+/* ---------------- clock ---------------- */
+.ck { display: inline-flex; flex-direction: column; gap: 0.11em; color: var(--ck-digit); font-family: var(--ck-font); font-weight: var(--ck-weight); line-height: 1; }
+.ck.align-left { align-items: flex-start; } .ck.align-center { align-items: center; } .ck.align-right { align-items: flex-end; }
+.ck.backdrop-blur { padding: 0.16em 0.24em; border-radius: 0.14em; background: rgba(0, 0, 0, 0.35); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.ck.backdrop-solid { padding: 0.16em 0.24em; border-radius: 0.14em; background: var(--ck-card); }
+.ck-row { display: flex; align-items: center; gap: var(--ck-gap); }
+.ck-date {
+  font-family: 'IBM Plex Mono', monospace; font-weight: 400; font-size: 0.11em; letter-spacing: 0.24em; text-transform: uppercase;
+  color: var(--ck-date); padding: 0 0.3em; white-space: nowrap;
+}
+.ck.shadow .ck-text, .ck.shadow .ck-date { text-shadow: 0 0.04em 0.12em rgba(0, 0, 0, 0.6); }
+.ck-text { letter-spacing: var(--ck-ls); font-variant-numeric: tabular-nums; white-space: nowrap; text-shadow: var(--ck-glow); }
+.ck-colon { display: inline-block; margin: 0 0.02em; }
+.ck.blink .ck-colon { animation: blink 2s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0.15; } }
+.ck-ampm-inline { font-size: 0.26em; letter-spacing: 0.12em; margin-left: 0.25em; color: var(--ck-accent); align-self: flex-end; padding-bottom: 0.42em; font-family: 'IBM Plex Mono', monospace; font-weight: 500; }
+.ck-secs { font-size: 0.42em; margin-left: 0.1em; opacity: 0.75; align-self: flex-end; padding-bottom: 0.16em; }
+
+/* flip cards */
+.ck-card {
+  position: relative; display: grid; place-items: center; height: 1.18em; padding: 0 0.12em;
+  border-radius: var(--ck-radius); background: var(--ck-card); perspective: 4em; font-variant-numeric: tabular-nums; letter-spacing: var(--ck-ls);
+}
+.ck.shadow .ck-card { box-shadow: 0 0.08em 0.2em rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.05); }
+.ck-card.small { font-size: 0.42em; }
+.ck-card .sizer { visibility: hidden; line-height: 1.18em; }
+.ck-card .half { position: absolute; left: 0; width: 100%; height: 50%; overflow: hidden; text-align: center; text-shadow: var(--ck-glow); }
+.ck-card .half span { display: block; height: 1.18em; line-height: 1.18em; }
+.ck-card .top { top: 0; border-radius: var(--ck-radius) var(--ck-radius) 0 0; background: var(--ck-card-top); }
+.ck-card .bot { bottom: 0; border-radius: 0 0 var(--ck-radius) var(--ck-radius); background: var(--ck-card); }
+.ck-card .bot span { margin-top: -0.59em; }
+.ck-card .split { position: absolute; left: 0; right: 0; top: calc(50% - 0.008em); height: 0.016em; min-height: 1px; background: rgba(0, 0, 0, 0.75); }
+.ck-card .hinge { position: absolute; top: calc(50% - 0.04em); width: 0.035em; height: 0.08em; border-radius: 0.01em; background: var(--ck-hinge); }
+.ck-card .hinge.l { left: -0.015em; } .ck-card .hinge.r { right: -0.015em; }
+.ck-card .flap-top { transform-origin: 50% 100%; animation: flipTop 0.28s ease-in forwards; z-index: 2; }
+.ck-card .flap-bot { transform-origin: 50% 0; animation: flipBot 0.28s ease-out 0.28s both; z-index: 2; }
+@keyframes flipTop { from { transform: rotateX(0); } to { transform: rotateX(-90deg); } }
+@keyframes flipBot { from { transform: rotateX(90deg); } to { transform: rotateX(0); } }
+
+.ck-ampm-stack { display: flex; flex-direction: column; gap: 0.06em; margin-left: 0.03em; font-family: 'IBM Plex Mono', monospace; font-weight: 500; }
+.ck-ampm-stack div {
+  display: grid; place-items: center; font-size: 0.125em; width: 4em; height: 2.5em; border-radius: 0.6em; letter-spacing: 0.12em;
+  background: var(--ck-off); color: var(--ck-offtext);
+}
+.ck-ampm-stack div.on { background: var(--ck-accent); color: var(--ck-ontext); }
+.ck-ampm-pill { font-family: 'IBM Plex Mono', monospace; font-weight: 500; font-size: 0.125em; padding: 0.6em 0.9em; border-radius: 0.6em; letter-spacing: 0.12em; background: var(--ck-accent); color: var(--ck-ontext); align-self: flex-end; margin-bottom: 0.4em; }
+
+.ck.draggable { cursor: grab; touch-action: none; outline: 1px dashed rgba(255, 255, 255, 0.25); outline-offset: 0.06em; }
+.ck.dragging { cursor: grabbing; outline-color: rgba(240, 165, 74, 0.8); }
