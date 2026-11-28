@@ -1,5 +1,6 @@
 import { buildColony, antCount, point, rng, W, H, SURFACE, ENTRANCE } from '/shared/colony.js';
 import { Clock } from '/display/clock.js';
+import { computeSky, drawSkyLayer, sunTimes, Weather, PREVIEW_WEATHER } from '/display/sky.js';
 
 const PREVIEW = new URLSearchParams(location.search).has('preview');
 
@@ -13,7 +14,14 @@ const THEMES = {
 // ---------------- state ----------------
 let settings = null;
 let events = [];
-let sun = null;
+let wx = null;            // current weather from the server
+let loc = { lat: 51.5072, lon: -0.1276 };
+let previewHour = null;   // admin preview: time of day override (hours)
+let previewWx = null;     // admin preview: weather override
+let sky = null;
+let skyLayer = null;
+const weather = new Weather();
+const DAY_TEXT = { text: '#16202b', sub: '#2a3846', labelDim: '#3a4957' };
 let serverOffset = 0;
 let previewDays = null;
 let colony = null;
@@ -40,7 +48,8 @@ async function loadState() {
   const data = await res.json();
   serverOffset = data.serverTime - Date.now();
   events = data.events;
-  sun = data.sun;
+  wx = data.wx;
+  if (data.location) loc = data.location;
   if (!PREVIEW || !settings) applySettings(data.settings);
   rebuild(true);
 }
@@ -66,9 +75,44 @@ function rebuild(force) {
     seed: settings.colony.seed, startTs: startTs(), now: t, growthRate: settings.colony.growthRate,
     events, rules: settings.rules, caveInHours: settings.colony.caveInHours
   });
-  drawStatic();
+  updateSky();
   syncAnts();
   updateOverlays();
+}
+
+// ---------------- sky ----------------
+function skyTime() {
+  if (previewHour == null) return now();
+  const d = new Date(now()); d.setHours(0, 0, 0, 0);
+  return d.getTime() + previewHour * 3600000;
+}
+
+function updateSky() {
+  if (!settings) return;
+  const d = settings.display;
+  sky = computeSky({
+    ts: skyTime(), lat: loc.lat, lon: loc.lon,
+    wx: previewWx ? PREVIEW_WEATHER[previewWx] : wx,
+    mode: d.sky, theme: d.theme, weatherOn: d.skyWeather || !!previewWx
+  });
+  const { dpr, scale, ox, oy } = view;
+  if (!skyLayer) skyLayer = document.createElement('canvas');
+  skyLayer.width = canvas.width; skyLayer.height = canvas.height;
+  const g = skyLayer.getContext('2d');
+  g.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * ox, dpr * oy);
+  const extra = ox / scale + 2;
+  drawSkyLayer(g, sky, extra, -oy / scale - 2, d.sunMoon, d.showStars);
+  weather.sync(sky, extra);
+  // text over the sky turns dark when the sky is bright
+  const bright = sky.daylight > 0.55 && settings.display.theme !== 'ink';
+  const root = document.documentElement.style;
+  root.setProperty('--statText', bright ? DAY_TEXT.text : theme.text);
+  root.setProperty('--statSub', bright ? DAY_TEXT.sub : theme.sub);
+  root.setProperty('--statDim', bright ? DAY_TEXT.labelDim : theme.labelDim);
+  root.setProperty('--statShadow', bright ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.65)');
+  clock.setDaylight(sky.daylight);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', sky.top);
+  drawStatic();
 }
 
 // ---------------- layout ----------------
@@ -79,7 +123,7 @@ function resize() {
   const scale = Math.min(window.innerWidth / W, window.innerHeight / H);
   view = { dpr, scale, ox: (window.innerWidth - W * scale) / 2, oy: (window.innerHeight - H * scale) / 2 };
   layoutOverlays();
-  drawStatic();
+  updateSky();
 }
 
 function layoutOverlays() {
@@ -163,23 +207,14 @@ function drawStatic() {
   const g = staticLayer.getContext('2d');
   const T = theme;
   g.setTransform(1, 0, 0, 1, 0, 0);
-  // fill letterbox areas: sky above the surface, deepest soil below
-  g.fillStyle = T.sky; g.fillRect(0, 0, staticLayer.width, staticLayer.height);
+  // the sky is its own layer; only fill the letterbox below the world with deep soil
+  g.clearRect(0, 0, staticLayer.width, staticLayer.height);
   g.fillStyle = T.strata[3]; g.fillRect(0, (oy + SURFACE * scale) * dpr, staticLayer.width, staticLayer.height);
   g.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * ox, dpr * oy);
   // extend strata sideways if the screen is wider than the world
   const extra = ox / scale + 2;
 
-  const r = rng(5);
-  if (settings.display.showStars) {
-    g.fillStyle = T.star;
-    for (let i = 0; i < 60; i++) {
-      const x = -extra + r() * (W + extra * 2), y = 8 + r() * (SURFACE - 30), rad = 0.4 + r() * 1.1;
-      g.globalAlpha = 0.35 + r() * 0.6;
-      g.beginPath(); g.arc(x, y, rad, 0, Math.PI * 2); g.fill();
-    }
-    g.globalAlpha = 1;
-  }
+  const r = rng(6);
   const tops = [SURFACE, 370, 530, 690];
   tops.forEach((top, i) => {
     g.fillStyle = T.strata[i];
@@ -190,9 +225,16 @@ function drawStatic() {
   g.fillStyle = T.pebble; g.globalAlpha = 0.55;
   for (let i = 0; i < 80; i++) { g.beginPath(); g.ellipse(-extra + r() * (W + extra * 2), 250 + r() * 560, 1.5 + r() * 4, 1.2 + r() * 2.6, 0, 0, Math.PI * 2); g.fill(); }
   g.globalAlpha = 1;
-  g.fillStyle = T.grass; g.beginPath(); g.moveTo(-extra, SURFACE);
+  g.fillStyle = (sky && sky.grass) || T.grass; g.beginPath(); g.moveTo(-extra, SURFACE);
   for (let x = -extra; x <= W + extra; x += 5) { const h = 3 + r() * 11; g.lineTo(x, SURFACE); g.lineTo(x + 2, SURFACE - h); g.lineTo(x + 4, SURFACE); }
   g.lineTo(W + extra, SURFACE + 5); g.lineTo(-extra, SURFACE + 5); g.closePath(); g.fill();
+  // lying snow: while it's snowing, or for two days after a snow event
+  const recentSnow = colony.events.some((e) => e.type === 'snow' && now() - e.ts < 2 * 86400000);
+  if ((sky && sky.weather.snow) || recentSnow) {
+    g.fillStyle = '#eef3f8'; g.globalAlpha = 0.92; g.beginPath(); g.moveTo(-extra, SURFACE + 2);
+    for (let x = -extra; x <= W + extra; x += 12) g.lineTo(x, SURFACE - 3 - Math.abs(Math.sin(x / 23)) * 3);
+    g.lineTo(W + extra, SURFACE + 3); g.closePath(); g.fill(); g.globalAlpha = 1;
+  }
   g.fillStyle = T.mound; g.beginPath(); g.ellipse(ENTRANCE.x, ENTRANCE.y, 52, 11, 0, 0, Math.PI * 2); g.fill();
   g.fillStyle = T.glow2; g.globalAlpha = 0.3; g.beginPath(); g.ellipse(ENTRANCE.x, ENTRANCE.y + 1, 14, 6, 0, 0, Math.PI * 2); g.fill();
   g.globalAlpha = 1; g.fillStyle = T.cavity; g.beginPath(); g.ellipse(ENTRANCE.x, ENTRANCE.y + 1, 9, 4, 0, 0, Math.PI * 2); g.fill();
@@ -283,9 +325,9 @@ function isNightActivity() {
   if (!settings.display.dayNight) return false;
   const d = new Date(now());
   const mins = d.getHours() * 60 + d.getMinutes();
-  let rise = 7 * 60, set = 19 * 60;
-  if (sun?.sunrise) { const s1 = new Date(sun.sunrise), s2 = new Date(sun.sunset); rise = s1.getHours() * 60 + s1.getMinutes(); set = s2.getHours() * 60 + s2.getMinutes(); }
-  return mins < rise || mins > set;
+  const st = sunTimes(d, loc.lat, loc.lon);
+  const s1 = new Date(st.rise), s2 = new Date(st.set);
+  return mins < s1.getHours() * 60 + s1.getMinutes() || mins > s2.getHours() * 60 + s2.getMinutes();
 }
 
 function arrive(a, node) {
@@ -334,6 +376,13 @@ function drawAnt(g, x, y, ang, size) {
 function drawDynamic(dt, t) {
   const { dpr, scale, ox, oy } = view;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = theme.strata[3]; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  if (skyLayer) ctx.drawImage(skyLayer, 0, 0);
+  if (sky) {
+    ctx.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * ox, dpr * oy);
+    weather.draw(ctx, sky, dt, t, ox / scale + 2);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+  }
   if (staticLayer) ctx.drawImage(staticLayer, 0, 0);
   ctx.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * ox, dpr * oy);
   ctx.fillStyle = theme.ant;
@@ -444,6 +493,8 @@ if (PREVIEW) {
     const msg = m.data || {};
     if (msg.type === 'preview-settings') applySettings(msg.settings);
     if (msg.type === 'preview-days') { previewDays = msg.days; rebuild(true); }
+    if (msg.type === 'preview-hour') { previewHour = msg.hour; updateSky(); }
+    if (msg.type === 'preview-weather') { previewWx = msg.weather || null; updateSky(); }
     if (msg.type === 'preview-event') onEvent({ ...msg.event, id: Date.now(), ts: now() }, true);
   });
   clock.enableDrag((x, y) => parent.postMessage({ type: 'clock-moved', x, y }, location.origin));
@@ -464,7 +515,8 @@ await loadState();
 connect();
 requestAnimationFrame(frame);
 wake();
-setInterval(() => { rebuild(false); updateNight(); }, 30000);
+setInterval(() => { rebuild(false); updateSky(); updateNight(); }, 60000);
+setInterval(() => { loadState().catch(() => {}); }, 10 * 60000); // fresh weather
 updateNight();
 // a fresh page once a day keeps a months-long session healthy
 setInterval(() => { const d = new Date(); if (!PREVIEW && d.getHours() === 4 && d.getMinutes() === 0) location.reload(); }, 60000);

@@ -8,6 +8,8 @@ let draft = null;   // settings being edited
 let tab = location.hash.slice(1) || 'clock';
 let previewReady = false;
 let previewDays = null;
+let previewHour = null;
+let previewWeather = '';
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -35,7 +37,7 @@ function markDirty() {
 
 window.addEventListener('message', (m) => {
   if (m.origin !== location.origin) return;
-  if (m.data?.type === 'preview-ready') { previewReady = true; pushPreview(); if (previewDays != null) post({ type: 'preview-days', days: previewDays }); }
+  if (m.data?.type === 'preview-ready') { previewReady = true; pushPreview(); if (previewDays != null) post({ type: 'preview-days', days: previewDays }); if (previewHour != null) post({ type: 'preview-hour', hour: previewHour }); if (previewWeather) post({ type: 'preview-weather', weather: previewWeather }); }
   if (m.data?.type === 'clock-moved') {
     setPath(draft, 'clock.position', 'custom');
     setPath(draft, 'clock.x', m.data.x);
@@ -115,6 +117,15 @@ async function renderPanel() {
       <h3>Preview the future</h3><div class="card"><div class="field"><label for="days">Show the colony at day<span class="sub">Preview only, not saved</span></label>
       <div class="ctl"><input type="range" id="days" min="1" max="1095" step="1" value="${previewDays ?? 1}"><span class="val" id="days-val">${previewDays ?? 'now'}</span>
       <button type="button" class="btn small" id="days-now">Now</button></div></div></div>`;
+  } else if (tab === 'display') {
+    const wxOpts = ['', 'clear', 'partly cloudy', 'overcast', 'rain', 'snow', 'storm', 'fog'];
+    intro = `<h2>Display</h2><p class="lead">Try the sky at any time of day or in any weather. These two controls only change the preview.</p>
+      <h3>Preview the sky</h3><div class="card">
+      <div class="field"><label for="hour">Time of day<span class="sub">Preview only, not saved</span></label>
+      <div class="ctl"><input type="range" id="hour" min="0" max="24" step="0.25" value="${previewHour ?? new Date().getHours()}"><span class="val" id="hour-val">${previewHour == null ? 'now' : fmtHour(previewHour)}</span>
+      <button type="button" class="btn small" id="hour-now">Now</button></div></div>
+      <div class="field"><label for="pwx">Weather<span class="sub">Preview only, not saved</span></label>
+      <div class="ctl"><select id="pwx">${wxOpts.map((o) => `<option value="${o}" ${o === previewWeather ? 'selected' : ''}>${o || 'live weather'}</option>`).join('')}</select></div></div></div>`;
   } else intro = `<h2>${esc(group.label)}</h2>`;
   p.innerHTML = intro + formHtml(tab);
   bindForm(p);
@@ -122,12 +133,20 @@ async function renderPanel() {
     for (const [k, v] of Object.entries(CLOCK_PRESETS[b.dataset.preset])) setPath(draft, k, v);
     markDirty(); renderPanel();
   }));
+  const hour = $('#hour', p);
+  if (hour) {
+    hour.addEventListener('input', () => { previewHour = Number(hour.value); $('#hour-val').textContent = fmtHour(previewHour); post({ type: 'preview-hour', hour: previewHour }); });
+    $('#hour-now', p).addEventListener('click', () => { previewHour = null; $('#hour-val').textContent = 'now'; post({ type: 'preview-hour', hour: null }); });
+    $('#pwx', p).addEventListener('change', (e) => { previewWeather = e.target.value; post({ type: 'preview-weather', weather: previewWeather || null }); });
+  }
   const days = $('#days', p);
   if (days) {
     days.addEventListener('input', () => { previewDays = Number(days.value); $('#days-val').textContent = previewDays; post({ type: 'preview-days', days: previewDays }); });
     $('#days-now', p).addEventListener('click', () => { previewDays = null; $('#days-val').textContent = 'now'; post({ type: 'preview-days', days: null }); });
   }
 }
+
+const fmtHour = (h) => `${String(Math.floor(h) % 24).padStart(2, '0')}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
 
 const fmtAgo = (ts) => {
   if (!ts) return '—';

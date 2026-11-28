@@ -89,6 +89,18 @@ export const FEEDS = {
     }
   },
 
+  sky: {
+    every: 15 * MIN, // current conditions for the sky: clouds, rain, snow, fog, storms
+    enabled: (s) => s.display.skyWeather && s.sources.weather.enabled,
+    async run(s) {
+      const w = s.sources.weather;
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${w.lat}&longitude=${w.lon}&current=cloud_cover,precipitation,snowfall,weather_code,is_day,temperature_2m&timezone=auto`;
+      const c = (await getJSON(url)).current || {};
+      kvSet('wx', { cloud: c.cloud_cover, precip: c.precipitation, snowfall: c.snowfall, code: c.weather_code, isDay: c.is_day, temp: c.temperature_2m, at: Date.now() });
+      return [];
+    }
+  },
+
   calendar: {
     every: 60 * MIN,
     enabled: (s) => s.sources.calendar.enabled && /^https?:\/\//.test(s.sources.calendar.url),

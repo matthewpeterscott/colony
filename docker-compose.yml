@@ -8,7 +8,7 @@ services:
       - colony-data:/app/data   # SQLite database lives here
     environment:
       ADMIN_USER: admin
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-change-me}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-change-me}   # set the real one in Dockhand (stack variable)
       TZ: Europe/London
     restart: unless-stopped
 

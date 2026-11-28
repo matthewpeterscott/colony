@@ -57,11 +57,17 @@ export const SCHEMA = [
   { group: 'clock', section: 'Look', key: 'clock.letterSpacing', label: 'Letter spacing (em)', type: 'range', min: -0.1, max: 0.3, step: 0.01, default: -0.02 },
   { group: 'clock', section: 'Look', key: 'clock.shadow', label: 'Drop shadow', type: 'toggle', default: true },
   { group: 'clock', section: 'Look', key: 'clock.glow', label: 'Glow strength', type: 'range', min: 0, max: 1, step: 0.05, default: 0 },
+  { group: 'clock', section: 'Daytime', key: 'clock.adaptToDay', label: 'Switch colours when the sky is bright', type: 'toggle', default: true },
+  { group: 'clock', section: 'Daytime', key: 'clock.dayDateColor', label: 'Date colour in daylight', type: 'color', default: '#24323f', showIf: ['clock.adaptToDay', true] },
+  { group: 'clock', section: 'Daytime', key: 'clock.dayDigitColor', label: 'Digit colour in daylight (digital, serif, minimal)', type: 'color', default: '#1b2631', showIf: ['clock.adaptToDay', true] },
   { group: 'clock', section: 'Look', key: 'clock.backdrop', label: 'Backdrop', type: 'select', options: ['none', 'blur', 'solid'], default: 'none' },
 
   // ---------- Display ----------
   { group: 'display', section: 'Colony look', key: 'display.theme', label: 'Theme', type: 'select', options: ['ember', 'moss', 'frost', 'ink'], default: 'ember' },
-  { group: 'display', section: 'Colony look', key: 'display.showStars', label: 'Stars in the sky', type: 'toggle', default: true },
+  { group: 'display', section: 'Sky', key: 'display.sky', label: 'Sky', type: 'select', options: ['live', 'night', 'day'], default: 'live', hint: 'Live follows the real sunrise, sunset and moon' },
+  { group: 'display', section: 'Sky', key: 'display.skyWeather', label: 'Live weather (clouds, rain, snow, fog, storms)', type: 'toggle', default: true },
+  { group: 'display', section: 'Sky', key: 'display.sunMoon', label: 'Sun and moon', type: 'toggle', default: true },
+  { group: 'display', section: 'Sky', key: 'display.showStars', label: 'Stars at night', type: 'toggle', default: true },
   { group: 'display', section: 'Colony look', key: 'display.labels', label: 'Event labels', type: 'select', options: ['recent', 'all', 'none'], default: 'recent' },
   { group: 'display', section: 'Colony look', key: 'display.maxLabels', label: 'Max labels shown', type: 'range', min: 1, max: 40, step: 1, default: 10, showIf: ['display.labels', 'recent'] },
   { group: 'display', section: 'Colony look', key: 'display.showStats', label: 'Show colony stats', type: 'toggle', default: true },

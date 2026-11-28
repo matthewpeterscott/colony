@@ -73,12 +73,18 @@ app.get('/ws', { websocket: true }, (socket) => {
 setInterval(() => broadcast({ type: 'ping', t: Date.now() }), 30000);
 
 // ---------- public API (display) ----------
-app.get('/api/state', () => ({
-  settings: publicSettings(getSettings()),
-  events: listEvents(),
-  sun: kvGet('sun'),
-  serverTime: Date.now()
-}));
+app.get('/api/state', () => {
+  const s = getSettings();
+  const wx = kvGet('wx');
+  return {
+    settings: publicSettings(s),
+    events: listEvents(),
+    // weather older than 2 hours is ignored so a stalled feed never leaves it raining forever
+    wx: wx && Date.now() - wx.at < 2 * 3600000 ? wx : null,
+    location: { lat: s.sources.weather.lat, lon: s.sources.weather.lon },
+    serverTime: Date.now()
+  };
+});
 
 // ---------- admin API ----------
 app.get('/api/admin/settings', () => getSettings());

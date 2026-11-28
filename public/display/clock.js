@@ -29,7 +29,7 @@ export class Clock {
   apply(cs) {
     const changed = JSON.stringify(cs) !== JSON.stringify(this.s);
     this.s = { ...cs };
-    if (changed) { this.render(); this.layout(); this.update(true); }
+    if (changed) { this.render(); this.layout(); this.update(true); if (this.daylight != null) this.setDaylight(this.daylight); }
   }
 
   parts(now = new Date()) {
@@ -63,6 +63,8 @@ export class Clock {
     st.setProperty('--ck-off', mix(s.cardColor, '#000000', 0.15));
     st.setProperty('--ck-offtext', mix(s.digitColor, s.cardColor, 0.6));
     st.setProperty('--ck-date', s.dateColor);
+    st.setProperty('--ck-date-day', s.dayDateColor);
+    st.setProperty('--ck-digit-day', s.dayDigitColor);
     st.setProperty('--ck-font', font.family);
     st.setProperty('--ck-weight', s.weight);
     st.setProperty('--ck-radius', `${s.cardRadius / 128}em`);
@@ -158,6 +160,12 @@ export class Clock {
     fb.innerHTML = `<span>${value}</span>`;
     cardEl.append(ft, fb);
     setTimeout(() => { bot.textContent = value; ft.remove(); fb.remove(); }, 600);
+  }
+
+  // Called by the sky: switches to daytime colours when the sky is bright.
+  setDaylight(d) {
+    this.daylight = d;
+    this.el.classList.toggle('is-day', !!(this.s && this.s.adaptToDay && d > 0.55));
   }
 
   // Preview mode: drag the clock to place it. Calls onMove(x%, y%).

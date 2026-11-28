@@ -28,7 +28,7 @@ Without Docker: `npm install && ADMIN_PASSWORD=secret npm start` (Node 20+).
 |---|---|
 | Dashboard | Connected screens, feed health with "Run now", reload all screens, backup and restore |
 | Clock | Style (flip, digital, serif, minimal), 12/24h, AM/PM style, seconds, date format; position (9 presets, or drag it in the preview), size, margin, opacity; font, weight, colours, card radius and gap, split line, flip animation, glow, shadow, backdrop; five presets |
-| Display | Theme (ember, moss, frost, ink), stars, labels, stats, latest-event strip, ant speed and numbers, quieter at night, night dimming hours |
+| Display | Live sky (real sunrise, sunset and moon phase; clouds, rain, snow, fog and storms from live weather) or always night/day, with a time-of-day and weather preview; theme (ember, moss, frost, ink), stars, labels, stats, latest-event strip, ant speed and numbers, quieter at night, night dimming hours |
 | Colony | Name, founding date, seed, growth speed, cave-in repair time, and a slider to preview the colony on any day up to year three |
 | Event rules | What each event type does: chamber, cave-in, winged queen, frost, or ignore |
 | Data sources | Turn feeds on/off and set thresholds; location for weather; iCal link for personal dates |
@@ -49,7 +49,8 @@ Every change shows in the live preview first and goes to the iPad when you press
 | Earthquakes | USGS significant-quake GeoJSON | every 5 min |
 | Rocket launches | Launch Library 2 (free tier, ~15 requests/hour) | hourly |
 | Solar storms | NOAA SWPC planetary Kp index | every 30 min |
-| Frost, snow, heatwaves, sunrise/sunset | Open-Meteo | every 3 h |
+| Frost, snow, heatwaves | Open-Meteo daily | every 3 h |
+| Current sky (cloud, rain, snow, fog, storms) | Open-Meteo current | every 15 min |
 | Personal dates | Any iCal (.ics) link, e.g. a Google Calendar secret address | hourly |
 
 No API keys needed. Only events after the founding date affect the colony.
